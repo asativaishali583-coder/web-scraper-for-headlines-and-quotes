@@ -1,0 +1,125 @@
+
+import requests
+from bs4 import BeautifulSoup
+import json
+
+# 1. HTTP Request Handling
+def fetch_website():
+    url = input("Enter Website URL: ")
+
+    try:
+        response = requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=10
+        )
+
+        response.raise_for_status()
+
+        print("\nWebsite connected successfully!")
+        return response.text
+
+    except requests.exceptions.RequestException as e:
+        print("Request Error:", e)
+        return None
+
+
+# 2. HTML Tag Inspection
+def inspect_html(soup):
+    print("\n--- HTML TAG INSPECTION ---")
+
+    tags = {}
+
+    for tag in soup.find_all():
+        tags[tag.name] = tags.get(tag.name, 0) + 1
+
+    for name, count in tags.items():
+        print(name, ":", count)
+
+
+# 3. Extract Headlines
+def extract_headlines(soup):
+    headlines = []
+
+    for tag in soup.find_all(["h1", "h2", "h3"]):
+        text = tag.get_text(" ", strip=True)
+
+        if text:
+            headlines.append(text)
+
+    return headlines
+
+
+# 4. Extract Quotes
+def extract_quotes(soup):
+    quotes = []
+
+    for tag in soup.find_all("blockquote"):
+        text = tag.get_text(" ", strip=True)
+
+        if text:
+            quotes.append(text)
+
+    return quotes
+
+
+# 5. Clean Text Formatting
+def save_text(headlines, quotes):
+    with open("scraped_data.txt", "w", encoding="utf-8") as file:
+
+        file.write("WEB SCRAPER RESULTS\n\n")
+
+        file.write("HEADLINES:\n")
+        for headline in headlines:
+            file.write("- " + headline + "\n")
+
+        file.write("\nQUOTES:\n")
+        for quote in quotes:
+            file.write("- " + quote + "\n")
+
+    print("\nClean text saved successfully!")
+
+
+# 6. JSON Formatting
+def save_json(headlines, quotes):
+    data = {
+        "headlines": headlines,
+        "quotes": quotes
+    }
+
+    with open("scraped_data.json", "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=4, ensure_ascii=False)
+
+    print("JSON file saved successfully!")
+
+
+# 7. Main Program
+print("===== WEB SCRAPER =====")
+
+html = fetch_website()
+
+if html:
+    soup = BeautifulSoup(html, "html.parser")
+
+    inspect_html(soup)
+
+    headlines = extract_headlines(soup)
+    quotes = extract_quotes(soup)
+
+    print("\n===== HEADLINES =====")
+
+    for i, headline in enumerate(headlines, 1):
+        print(i, headline)
+
+    print("\n===== QUOTES =====")
+
+    for i, quote in enumerate(quotes, 1):
+        print(i, quote)
+
+    save_text(headlines, quotes)
+    save_json(headlines, quotes)
+
+    print("\nScraping completed successfully!")
+
+else:
+    print("Unable to fetch website.")
